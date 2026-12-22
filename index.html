@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>For You</title>
+<style>
+  body { font-family: Arial; background: #fff0f5; display: flex; justify-content: center; padding: 40px; }
+  .card { background: white; padding: 25px; border-radius: 15px; width: 350px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+  input, textarea { width: 100%; padding: 10px; margin: 8px 0; border-radius: 8px; border: 1px solid #ddd; }
+  button { background: #ff5e8a; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; cursor: pointer; }
+  #show { margin-top: 15px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h2LOVE LETTER </h2>
+    <form onsubmit="showMessage(event)">
+      <label>To:</label>
+      <input type="text" id="toBBY NADA" placeholder="BBY NADA" required>
+      <label>Your Message:</label>
+      <textarea id="myMessage" rows="6" placeholder="Bby I love you sincerely wish I could meet you buh time still keeps us apart, just hope and pray the time will come to pass so that we can get to know each other physically, may Good keep us in touch forever 🙏🙏..." required></textarea>
+      <label>From:</label>
+      <input type="text" id="from Sadik" placeholder="Your name " required>
+      <button type="submit">Show Message</button>
+    </form>
+    <div id="show"></div>
+  </div>
+
+<script>
+function showMessage(e) {
+  e.preventDefault();
+  let to = document.getElementById('toName').value;
+  let msg = document.getElementById('myMessage').value;
+  let from = document.getElementById('fromName').value;
+  document.getElementById('show').innerHTML = "<b>To " + to + ",</b><br><br>" + msg + "<br><br><b>From " + from + "</b>";
+}
+</script>
+</body>
+</html>
