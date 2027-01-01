@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Anbariya Scout Mass Band</title>
+  <link rel="stylesheet" href="./src/css/styles.css" />
+</head>
+<body>
+  <header>
+    <a href="./index.html">Public Site</a>
+    <a href="./customers.html" data-requires-role="customer,pending_member,member,admin">Customers Portal</a>
+    <a href="./members.html" data-requires-role="member,admin">Members Portal</a>
+    <a href="./admin.html" data-requires-role="admin">Admin Portal</a>
+    <span data-user-badge>Guest</span>
+    <button type="button" data-auth-action>Sign In</button>
+  </header>
+
+  <main>
+    <section id="booking">
+      <h1>Book Anbariya Scout Mass Band</h1>
+      <form id="bookingForm">
+        <input name="eventName" placeholder="Event name (e.g., Durbar / Parade)" required />
+        <input name="eventDate" type="date" required />
+        <input name="location" placeholder="Venue / Town (e.g., Tamale, Salaga, Nyansegu)" required />
+        <select name="packageTier">
+          <option value="ceremonial_unit">Ceremonial Unit (GHS 2,500)</option>
+          <option value="escort_parade">Escort Parade (GHS 3,800)</option>
+          <option value="full_mass_band">Full Mass Band (GHS 5,500)</option>
+        </select>
+        <input name="travelSurchargeGhs" type="number" min="0" value="0" placeholder="Transport add-on (GHS)" />
+        <input name="paymentRef" placeholder="MoMo / Paystack reference (optional)" />
+        <p id="quotePreview">Total: GHS 2,500 · 50% Deposit: GHS 1,250</p>
+        <button type="submit">Submit Booking Request</button>
+      </form>
+      <p id="bookingStatus" role="status"></p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { applyNavVisibility, signIn, signOut } from './src/js/auth.js';
+    import { calculateQuote, submitBooking } from './src/js/publicSite.js';
+
+    await applyNavVisibility();
+
+    const form = document.getElementById('bookingForm');
+    const quoteEl = document.getElementById('quotePreview');
+    const statusEl = document.getElementById('bookingStatus');
+
+    const updateQuote = () => {
+      const fd = new FormData(form);
+      const q = calculateQuote(fd.get('packageTier'), fd.get('travelSurchargeGhs'));
+      quoteEl.textContent = `Total: GHS ${q.total.toLocaleString()} · 50% Deposit: GHS ${q.deposit.toLocaleString()}`;
+    };
+
+    form.addEventListener('change', updateQuote);
+    form.addEventListener('input', updateQuote);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      try {
+        const booking = await submitBooking(Object.fromEntries(fd.entries()));
+        statusEl.textContent = `Booking saved (${booking.id.slice(0, 8)}). Deposit: GHS ${booking.deposit_ghs}.`;
+        form.reset();
+        updateQuote();
+      } catch (err) {
+        statusEl.textContent = err.message;
+      }
+    });
+
+    document.querySelector('[data-auth-action]')?.addEventListener('click', async () => {
+      const badgeText = document.querySelector('[data-user-badge]')?.textContent;
+      if (badgeText && badgeText !== 'Guest') {
+        await signOut('./index.html');
+        return;
+      }
+      const email = prompt('Account email:');
+      const password = prompt('Password:');
+      if (!email || !password) return;
+      try {
+        await signIn({ email, password });
+        await applyNavVisibility();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  </script>
+</body>
+</html>
