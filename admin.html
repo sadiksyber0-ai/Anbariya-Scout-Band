@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Portal · Anbariya Scout Mass Band</title>
+  <link rel="stylesheet" href="./src/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html">Anbariya Scout Mass Band</a>
+    <nav class="nav">
+      <a href="./index.html">Public / Customer View</a>
+      <button id="adminSignOut" type="button" class="btn-secondary">Sign Out</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <p id="guardStatus" class="card">Verifying admin access…</p>
+
+    <div id="adminWorkspace" class="stack" hidden>
+      <!-- 1. Finance Summary & Ledger -->
+      <section class="card">
+        <h2>Finances (Forms, T-Shirts, Monthly Dues &amp; Bookings)</h2>
+        <div id="financeSummary" class="grid"></div>
+
+        <form id="financeForm" class="stack" style="margin-top: 1rem;">
+          <div class="row">
+            <select name="entry_type" required>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+            <select name="category" required>
+              <option value="monthly_dues">Monthly Dues</option>
+              <option value="form_fee">Registration Form</option>
+              <option value="tshirt_sale">T-Shirt Sale</option>
+              <option value="booking">Booking</option>
+              <option value="equipment">Equipment</option>
+              <option value="transport">Transport</option>
+              <option value="other">Other</option>
+            </select>
+            <input name="amount_ghs" type="number" min="0" placeholder="Amount (GHS)" required />
+            <input name="entry_date" type="date" required />
+          </div>
+          <div class="row">
+            <input name="payer_or_payee" placeholder="Member / Customer / Vendor name" required />
+            <input name="reference_code" placeholder="MoMo ref or SKU (e.g. TSHIRT-ASH)" />
+            <select name="member_id" id="financeMemberSelect">
+              <option value="">Link member (optional)</option>
+            </select>
+          </div>
+          <input name="notes" placeholder="Notes (e.g. Jan 2027 dues, Ash L size)" />
+          <button type="submit" class="btn">Record Finance Entry</button>
+        </form>
+        <ul id="financeLedger" class="booking-list"></ul>
+      </section>
+
+      <!-- 2. Customer Packages & Prices -->
+      <section class="card">
+        <h2>Customer Packages &amp; Prices (GHS)</h2>
+        <form id="packageForm" class="row">
+          <input name="code" placeholder="code (e.g. escort_parade)" required />
+          <input name="title" placeholder="Title" required />
+          <input name="price_ghs" type="number" min="0" placeholder="Price GHS" required />
+          <input name="deposit_percent" type="number" min="0" max="100" value="50" required />
+          <input name="sort_order" type="number" value="1" />
+          <label><input name="is_active" type="checkbox" checked /> Active</label>
+          <button type="submit" class="btn">Save Package</button>
+        </form>
+        <div id="packagesList" class="stack"></div>
+      </section>
+
+      <!-- 3. Forms & T-Shirt Catalog -->
+      <section class="card">
+        <h2>Forms &amp; T-Shirt Catalog</h2>
+        <form id="shopForm" class="row">
+          <input name="sku" placeholder="SKU (e.g. TSHIRT-ASH)" required />
+          <input name="name" placeholder="Item name" required />
+          <select name="item_type">
+            <option value="tshirt">T-Shirt</option>
+            <option value="form">Form</option>
+            <option value="uniform">Uniform</option>
+            <option value="other">Other</option>
+          </select>
+          <input name="price_ghs" type="number" min="0" placeholder="Price GHS" required />
+          <input name="stock_qty" type="number" min="0" placeholder="Stock" required />
+          <label><input name="is_active" type="checkbox" checked /> Active</label>
+          <button type="submit" class="btn">Save Item</button>
+        </form>
+        <div id="shopList" class="stack"></div>
+      </section>
+
+      <!-- 4. Announcements & Member Sheets -->
+      <section class="card">
+        <h2>Announcements (Customer &amp; Member Portals)</h2>
+        <form id="announcementForm" class="stack">
+          <div class="row">
+            <select name="audience">
+              <option value="all">All</option>
+              <option value="customers">Customers</option>
+              <option value="members">Members</option>
+            </select>
+            <input name="title" placeholder="Headline" required />
+            <label><input name="is_active" type="checkbox" checked /> Active</label>
+          </div>
+          <textarea name="body" rows="2" placeholder="Announcement message..." required></textarea>
+          <button type="submit" class="btn">Publish Announcement</button>
+        </form>
+        <ul id="announcementsList" class="booking-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Member Resources (Solfège, Valves &amp; Notices)</h2>
+        <form id="resourceForm" class="stack">
+          <div class="row">
+            <select name="category">
+              <option value="solfege">Solfège</option>
+              <option value="mechanics">Mechanics</option>
+              <option value="protocol">Protocol</option>
+              <option value="notice">Notice</option>
+            </select>
+            <input name="title" placeholder="Sheet / guide title" required />
+            <input name="resource_url" placeholder="Link (optional)" />
+          </div>
+          <textarea name="notes" rows="2" placeholder="Notes or solfas progression..."></textarea>
+          <button type="submit" class="btn">Save Resource</button>
+        </form>
+        <ul id="resourcesList" class="booking-list"></ul>
+      </section>
+
+      <!-- 5. Bookings & Member Roles -->
+      <section class="card">
+        <h2>Bookings Status</h2>
+        <div id="adminBookingsList" class="stack"></div>
+      </section>
+
+      <section class="card">
+        <h2>Users &amp; Roles</h2>
+        <div id="profilesList" class="stack"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { supabase } from './src/js/supabaseClient.js';
+    import { getMyProfile, listAllBookings, setBookingStatus } from './src/js/roles.js';
+    import {
+      addFinanceEntry,
+      listAnnouncements,
+      listFinanceEntries,
+      listMemberResources,
+      listPackages,
+      listProfiles,
+      listShopItems,
+      saveAnnouncement,
+      saveMemberResource,
+      summarizeFinances,
+      updateProfileRole,
+      upsertPackage,
+      upsertShopItem,
+    } from './src/js/adminPortal.js';
+
+    const guardStatus = document.getElementById('guardStatus');
+    const workspace = document.getElementById('adminWorkspace');
+
+    document.getElementById('adminSignOut').addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      window.location.replace('./index.html');
+    });
+
+    const profile = await getMyProfile();
+    if (!profile || profile.role !== 'admin') {
+      guardStatus.textContent = 'Admin access only. Sign in with an admin account on the home page.';
+    } else {
+      guardStatus.hidden = true;
+      workspace.hidden = false;
+      await refreshAll();
+    }
+
+    async function refreshAll() {
+      const [pkgs, items, entries, anns, resList, bookings, profiles] = await Promise.all([
+        listPackages(),
+        listShopItems(),
+        listFinanceEntries(),
+        listAnnouncements(),
+        listMemberResources(),
+        listAllBookings(),
+        listProfiles(),
+      ]);
+
+      const sum = summarizeFinances(entries);
+      document.getElementById('financeSummary').innerHTML = `
+        <article class="card"><h2>Net Balance</h2><p>GHS ${sum.net.toLocaleString()}</p></article>
+        <article class="card"><h2>Monthly Dues</h2><p>GHS ${sum.monthly_dues.toLocaleString()}</p></article>
+        <article class="card"><h2>Forms &amp; T-Shirts</h2><p>GHS ${(sum.form_fee + sum.tshirt_sale).toLocaleString()}</p></article>
+        <article class="card"><h2>Expenses</h2><p>GHS ${sum.expense.toLocaleString()}</p></article>
+      `;
+
+      document.getElementById('financeLedger').innerHTML = entries
+        .map((e) => `<li>${e.entry_date} · [${e.entry_type}/${e.category}] ${e.payer_or_payee} — GHS ${Number(e.amount_ghs).toLocaleString()} ${e.reference_code ? `(${e.reference_code})` : ''}</li>`)
+        .join('') || '<li>No ledger entries yet.</li>';
+
+      const memberSelect = document.getElementById('financeMemberSelect');
+      memberSelect.innerHTML = '<option value="">Link member (optional)</option>' +
+        profiles.map((p) => `<option value="${p.id}">${p.email} (${p.role})</option>`).join('');
+
+      document.getElementById('packagesList').innerHTML = pkgs
+        .map((p) => `<div class="row"><strong>${p.code}</strong> · ${p.title} · GHS ${p.price_ghs} (${p.deposit_percent}% dep) · ${p.is_active ? 'Active' : 'Hidden'}</div>`)
+        .join('');
+
+      document.getElementById('shopList').innerHTML = items
+        .map((i) => `<div class="row"><strong>${i.sku}</strong> · ${i.name} · GHS ${i.price_ghs} · Stock: ${i.stock_qty}</div>`)
+        .join('');
+
+      document.getElementById('announcementsList').innerHTML = anns
+        .map((a) => `<li>[${a.audience}] <strong>${a.title}</strong>: ${a.body}</li>`)
+        .join('');
+
+      document.getElementById('resourcesList').innerHTML = resList
+        .map((r) => `<li>[${r.category}] <strong>${r.title}</strong> — ${r.notes}</li>`)
+        .join('');
+
+      const bookingsEl = document.getElementById('adminBookingsList');
+      bookingsEl.innerHTML = '';
+      for (const b of bookings) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `<span>${b.event_date} · ${b.event_name} (${b.customer_email}) — GHS ${b.amount_ghs}</span>`;
+        const sel = document.createElement('select');
+        for (const s of ['pending', 'confirmed', 'completed', 'cancelled']) {
+          const opt = new Option(s, s, false, b.status === s);
+          sel.appendChild(opt);
+        }
+        sel.addEventListener('change', async () => {
+          await setBookingStatus(b.id, sel.value);
+          await refreshAll();
+        });
+        row.appendChild(sel);
+        bookingsEl.appendChild(row);
+      }
+
+      const profilesEl = document.getElementById('profilesList');
+      profilesEl.innerHTML = '';
+      for (const p of profiles) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `<span>${p.email}</span>`;
+        const sel = document.createElement('select');
+        for (const r of ['customer', 'member', 'admin']) {
+          const opt = new Option(r, r, false, p.role === r);
+          sel.appendChild(opt);
+        }
+        sel.addEventListener('change', async () => {
+          await updateProfileRole(p.id, sel.value);
+          await refreshAll();
+        });
+        row.appendChild(sel);
+        profilesEl.appendChild(row);
+      }
+    }
+
+    const bindForm = (id, fn, reset = true) => {
+      const form = document.getElementById(id);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const data = Object.fromEntries(fd.entries());
+        if (form.querySelector('[name="is_active"]')) {
+          data.is_active = form.querySelector('[name="is_active"]').checked;
+        }
+        await fn(data);
+        if (reset) form.reset();
+        await refreshAll();
+      });
+    };
+
+    bindForm('financeForm', addFinanceEntry);
+    bindForm('packageForm', upsertPackage, false);
+    bindForm('shopForm', upsertShopItem, false);
+    bindForm('announcementForm', saveAnnouncement);
+    bindForm('resourceForm', saveMemberResource);
+  </script>
+</body>
+</html>
