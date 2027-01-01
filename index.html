@@ -43,6 +43,37 @@
         <p>Structured ceremonial units and full mass-band escorts quoted transparently in GHS.</p>
       </article>
     </section>
+        <section id="bookings" class="card" style="margin-top: 1.5rem;">
+      <h2>Book the Band</h2>
+
+      <div id="authBox">
+        <p id="authStatus">Checking sign-in status…</p>
+        <form id="authForm" class="stack">
+          <input id="authEmail" type="email" placeholder="Email address" required />
+          <input id="authPassword" type="password" placeholder="Password (6+ chars)" minlength="6" required />
+          <div class="row">
+            <button id="signInBtn" type="submit" class="btn">Sign In</button>
+            <button id="signUpBtn" type="button" class="btn-secondary">Create Account</button>
+          </div>
+        </form>
+        <button id="signOutBtn" type="button" class="btn-secondary" hidden>Sign Out</button>
+      </div>
+
+      <form id="bookingForm" class="stack" hidden>
+        <input name="eventName" placeholder="Event (e.g., Civic Parade, Durbar)" required />
+        <input name="eventDate" type="date" required />
+        <input name="location" placeholder="Venue / Town (e.g., Tamale, Salaga, Nyansegu)" required />
+        <select name="packageTier">
+          <option value="ceremonial_unit">Ceremonial Unit — GHS 2,500</option>
+          <option value="escort_parade">Escort Parade — GHS 3,800</option>
+          <option value="full_mass_band">Full Mass Band — GHS 5,500</option>
+        </select>
+        <button type="submit" class="btn">Submit Booking</button>
+      </form>
+
+      <p id="bookingMessage" role="status"></p>
+      <ul id="myBookingsList" class="booking-list"></ul>
+    </section>
   </main>
 
   <script type="module" src="./src/js/supabaseClient.js"></script>
